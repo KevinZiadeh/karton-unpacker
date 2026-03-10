@@ -1,0 +1,51 @@
+[project]
+name = "fatalrat_c3rb3ru5"
+version = "0.1.0"
+description = "Unpack FatalRat"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "capstone>=5.0.7",
+    "maco>=1.2.21",
+    "pefile>=2024.8.26",
+    "unicorn>=2.1.4",
+    "yara-python>=4.5.4",
+]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[dependency-groups]
+dev = [
+    "ruff>=0.11.8",
+    "ty>=0.0.17",
+]
+
+[tool.ruff]
+line-length = 120
+fix = true
+
+[tool.setuptools]
+py-modules = ["unpack", "unpack_fatalrat"]
+
+[tool.ruff.lint]
+mccabe.max-complexity = 20
+pylint.max-branches = 20
+select = ["ALL"]
+ignore = [
+    "T201",   
+    "S101",
+    "BLE001",
+    "D100",
+    "D200",   
+    "D212",
+    "D205",
+    "FBT001",
+    "FBT002",
+    "G004",
+    "PLR2004",
+    "PTH123",
+    "SIM108",
+    "S110",
+    "S112",
+]

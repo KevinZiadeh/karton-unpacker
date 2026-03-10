@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+*_cache
+
+# Virtual environments
+.venv
+.netrc
+
+# Malware binaries
+samples/
+
+# Private projects
+private*
+
+# Qiling
+extra_qiling/*
+!extra_qiling/.gitkeep
