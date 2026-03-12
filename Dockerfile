@@ -35,7 +35,8 @@ RUN mkdir -p /opt/retdec && \
         | jq -r '.assets[].browser_download_url | select(test("Linux"; "i"))' \
         | wget -q -i - -O retdec.tar.xz && \
     tar xf retdec.tar.xz -C /opt/retdec && \
-    ln -s /opt/retdec/bin/retdec-unpacker.py /usr/local/bin/retdec-unpacker
+    ln -s /opt/retdec/bin/retdec-unpacker.py /usr/local/bin/retdec-unpacker && \
+    rm -rf retdec.tar.xz
 
 # Install Dependencies for Qiling [https://docs.qiling.io/en/latest/install/]
 RUN wget -q https://github.com/qilingframework/rootfs/archive/refs/heads/master.zip -O qiling-rootfs-master.zip && \
@@ -57,13 +58,14 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # Then, add the rest of the project source code and install it
 # Installing separately from its dependencies allows optimal layer caching
-COPY . /app
+COPY .python-version pyproject.toml uv.lock README.md /app/
+COPY src/ /app/src/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev
 
 # Apply required fix to Karton package
 RUN sed -i \
-    "s/{bind\.identity:50} {bind\.service_version or \"-\"/{bind.identity:50} {bind.service_version or '-'}/g" \
+    "s/{bind\.identity:50} {bind\.service_version or \"-\"/{bind.identity:50} {bind.service_version or '-'/g" \
     /app/.venv/lib/python3.12/site-packages/karton/core/main.py
 
 # ---------- Final runtime stage ----------

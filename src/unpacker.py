@@ -178,6 +178,7 @@ class Unpacker(Karton):
                             name=res["name"],
                             content=res["data"],
                         )
+                        # Push unpacked sample
                         self.send_task(
                             Task(
                                 headers={"type": "sample", "kind": "raw"},
@@ -187,6 +188,7 @@ class Unpacker(Karton):
                                 },
                             ),
                         )
+                        # Push tags to parent sample
                         self.send_task(
                             Task(
                                 headers={"type": "sample", "stage": "analyzed"},

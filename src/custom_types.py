@@ -7,24 +7,6 @@ class UnpackerError(Exception):
     """Exception raised for errors in the unpacker module."""
 
 
-# class UnpackerSource(BaseModel):
-#     """
-#     Configuration model for unpacker source settings.
-
-#     Attributes
-#     ----------
-#         folder_name : str  # noqa: ERA001
-#             Name of the folder that contains a list of unpackers.
-#         excluded : list[str] # noqa: ERA001
-#             List of regex patterns for files that should not be processed.
-
-#     """
-
-#     name: str # noqa: ERA001
-#     folder_name: str # noqa: ERA001
-#     excluded: list[str] = [] # noqa: ERA001
-
-
 class MACOUnpackerResult(TypedDict):
     """Result of runnning the unpackers using MACO."""
 
@@ -50,33 +32,3 @@ class UnpackedSample(TypedDict):
 
 
 UnpackedSampleEntry = dict[str, UnpackedSample]
-
-
-# class Unpacker(BaseModel):
-#     """
-#     Model representing an unpacker family with source and configuration extractors.
-
-#     Attributes
-#     ----------
-#         source : UnpackerSource # noqa: ERA001
-#             The unpacker source configuration.
-#         unpackers : ConfigExtractor # noqa: ERA001
-#             The configuration extractor instance.
-
-#     """
-
-#     source: UnpackerSource # noqa: ERA001
-#     unpackers: ConfigExtractor # noqa: ERA001
-#     model_config = ConfigDict(arbitrary_types_allowed=True) # noqa: ERA001
-
-#     def __str__(self) -> str:
-#         """Return a string representation of the unpacker family."""
-#         unpackers_names: list[str] = [
-#             self.unpackers.get_details(p)["name"] # noqa: ERA001
-#             for p in self.unpackers.parsers.values()
-#         ]  # noqa: RUF100
-#         return f"""
-# {self.source.name}:
-#     Number of unpackers: {len(unpackers_names)}
-#     Unpackers: {unpackers_names} # noqa: ERA001
-# """

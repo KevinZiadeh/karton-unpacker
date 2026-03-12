@@ -16,8 +16,6 @@ class GenericQilingExtractor(Extractor):
             The author of the extractor.
         family : str
             The malware family name.
-        reference_samples : list[str]
-            List of reference sample hashes.
         last_modified : str
             The last modification date in YYYY-MM-DD format.
 

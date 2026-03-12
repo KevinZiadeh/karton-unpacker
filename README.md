@@ -1,69 +1,124 @@
+# Karton Unpacker
+> [Karton](https://github.com/CERT-Polska/karton) service to unpack malware samples using [ConfigExtractor](https://github.com/CybercentreCanada/configextractor-py)
+
+**SOME UNPACKERS MIGHT EXECUTE THE PROVIDED SAMPLE. NO HARDENING HAS BEEN IMPLEMENTED. USE CAUTION AND ENSURE PROPER SANDBOXING.**
+
+**Note:** This service uses [ConfigExtractor](https://github.com/CybercentreCanada/configextractor-py) to orchestrate and run unpackers even though that framework is primarily designed for configuration extraction. Each unpacker is a standalone [MACO](https://github.com/CybercentreCanada/Maco) Extractor project and lives under `src/unpackers`.
+
+## Prerequisites
+
+This service is meant to run as part of a [Karton](https://github.com/CERT-Polska/karton) pipeline and is provided as a [Docker](https://www.docker.com/) container.
+
+Recommended docker compose setup:
+
+```yml
+karton-unpacker:
+  build:
+    context: karton/unpacker
+  tty: true
+  develop:
+    watch:
+      - action: sync+restart
+        path: karton/unpacker
+        target: /app
+        ignore:
+          - karton/unpacker/.venv/
+      - action: rebuild
+        path: karton/unpacker/uv.lock
+      - action: rebuild
+        path: karton/unpacker/Dockerfile
+  depends_on:
+    - karton-system
+    - mwdb-web
+  volumes:
+    - ./karton.docker.ini:/etc/karton/karton.ini
+```
+
+### Qiling Setup
+
+[Qiling](https://github.com/qilingframework/qiling) requires Windows DLLs and registry hives. On a 64-bit Windows machine:
+
+1) Clone Qiling and run the DLL collector
+    ```sh
+    $ git clone https://github.com/qilingframework/qiling
+    $ cd qiling
+    $ examples\scripts\dllscollector.bat
+    ```
+
+2) Copy collected Windows directories into this project
+- Copy `qiling/examples/rootfs/x8664_windows/Windows` to `extra_qiling/x8664_windows`
+- Copy `qiling/examples/rootfs/x86_windows/Windows` to `extra_qiling/x86_windows`
+
+More details: https://docs.qiling.io/en/latest/install/#important-note-on-windows-dlls-and-registry
 
 
-For an Extractor to be detected, the file .py that it is contained it must
-validate this YARA rule:
+## Behavior
 
-https://github.com/CybercentreCanada/configextractor-py/blob/314fa651f9a7c81172d895f12b5c22aa448afaef/configextractor/frameworks/maco.py#L10
+For a given sample, **try all available unpackers**, deduplicate outputs, and:
+- emit each unpacked binary as a new raw sample
+- tag the parent sample with the unpacker author and family
 
-rule MACO {
-    meta:
-        desc = "Used to match on Python files that contain MACO extractors"
-    strings:
-        $from = "from maco"
-        $import = "import maco"
-        $extractor = "Extractor"
-        $class = /class \w+\(([a-zA-Z.]+)?Extractor\)\:/
-    condition:
-        ($from or $import) and $extractor and $class
+**Consumes:**
+```json
+{"type": "sample", "stage": "recognized", "kind": "runnable"}
+```
+
+**Produces:**
+```json
+{
+    "headers": {"type": "sample", "kind": "raw"},
+    "payload": {
+        "sample": new_sample,
+        "parent": original_sample
+    }
 }
-"""
-
-
-MACO framework ends up doing
-
-extractor.run(open(sample_path, "rb"), matches=matches)
-
-
-return 
-result = ExtractorModel(family=self.family)
-        result.binaries = [
-            ExtractorModel.Binary(
-                data=unpacked,
-                other={
-                    "name": unpacked_hash,
-                },
-            ),
+{
+    "headers": {"type": "sample", "stage": "analyzed"},
+    "payload": {
+        "sample": original_sample,
+        "tags": [
+            "author:<author>",
+            "unpacker:<author>.<family>"
         ]
+    }
+}
+```
 
-        # Return the unpacked file content
-        return result
+**Notes:**
+- Each unpacker runs with a **180s timeout**.
+- Results are **deduplicated by SHA-256** of the unpacked data.
 
+## Included unpackers
 
+Examples bundled or referenced:
+- [fatalrat](https://github.com/c3rb3ru5d3d53c/karton-unpacker-modules/tree/master) (c3rb3ru5)
+- [iceloader](https://github.com/c3rb3ru5d3d53c/karton-unpacker-modules/tree/master) (4rchib4ld)
+- [generic_qiling](https://github.com/c3rb3ru5d3d53c/karton-unpacker-modules/tree/master) for Windows (c3rb3ru5)
+- [upx](https://github.com/c3rb3ru5d3d53c/karton-unpacker-modules/tree/master) (c3rb3ru5)
+- [upx unpacker via retdec](https://github.com/raw-data/karton-retdec-unpacker) (via https://github.com/raw-data/karton-retdec-unpacker)
 
-https://github.com/c3rb3ru5d3d53c/karton-unpacker-modules/tree/master
+## Developing new unpackers
 
-fatalrat
-iceloader
-qiling_win
-upx
+Each unpacker is its own **MACO** extractor project placed in `src/unpackers/<name>`. 
 
-https://github.com/raw-data/karton-retdec-unpacker
-retdec
+**ConfigExtractor** [uses](https://github.com/CybercentreCanada/configextractor-py/blob/314fa651f9a7c81172d895f12b5c22aa448afaef/configextractor/frameworks/maco.py#L10) a **MACO YARA rule** to find extractors defined in the codebase. Therefore, each unpacker `.py` file must **import maco** and declare a class that **extends Extractor**.
 
-# Author is required
-# https://github.com/CybercentreCanada/Maco/blob/2586395ee1f9c0a278bde5aa785da57f36b926e1/maco/utils.py#L136
-    
+**Key requirements:**
+- A class that satisfies the [YARA rule](https://github.com/CybercentreCanada/Maco/blob/598f5d8a36f61c85a3a685d658dd951c8f64fa64/maco/utils.py#L122). In addition, `author` field is required by **MACO** (see https://github.com/CybercentreCanada/Maco/blob/2586395ee1f9c0a278bde5aa785da57f36b926e1/maco/utils.py#L136).
+- Implement the `run` method that takes a `stream: BinaryIO, matches: list | None`. The method should return `None` if the sample is not recognized or cannot be unpacked.
+- Return an [ExtractorModel](https://github.com/CybercentreCanada/Maco/blob/598f5d8a36f61c85a3a685d658dd951c8f64fa64/maco/model/model.py#L201) with:
+  - `family`: str
+  - `binaries`: list[[Binary](https://github.com/CybercentreCanada/Maco/blob/598f5d8a36f61c85a3a685d658dd951c8f64fa64/maco/model/model.py#L281)]
+    ```python
+    result = ExtractorModel(family=self.family)
+    result.binaries = [
+        ExtractorModel.Binary(
+            data=unpacked,
+            other={
+                "name": optional_name,
+            },
+        ),
+    ]
+    return result
+    ```
 
-
-
-Extra Steps tp perform before we can use Qiling
-
-https://docs.qiling.io/en/latest/install/#important-note-on-windows-dlls-and-registry
-
-on a 64-bit windows machine and execute the following:
-
-git clone https://github.com/qilingframework/qiling
-cd qiling
-examples\scripts\dllscollector.bat
-copy
-qiling/examples/rootfs/x8664_windows/Windows to extra_qiling/x8664_windows and qiling/examples/rootfs/x86_windows/Windows/ to extra_qiling/x86_windows
