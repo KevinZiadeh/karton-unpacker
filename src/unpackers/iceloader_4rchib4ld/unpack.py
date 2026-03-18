@@ -1,33 +1,16 @@
 #!/usr/bin/env python3
+from pathlib import Path
 import logging
+import os
 
 import pefile
-import yara  # ty:ignore[unresolved-import]
 from qiling import Qiling
 from qiling.const import QL_ARCH, QL_OS
 
+import yara  # ty:ignore[unresolved-import]
+
 __author__ = "4rchib4ld"
 __version__ = "1.0.0"
-
-yara_rule_iceloader = """
-rule iceloaderpacker {
-    meta:
-        author      = "4rchib4ld"
-        description = "Iceloader"
-        reference   = "https://4rchib4ld.github.io/blog/HoneymoonOnIceloader/"
-        type        = "malware.loader"
-        created     = "2021-05-14"
-        os          = "windows"
-        tlp         = "white"
-        rev         = 1
-    strings:
-        $obfuscationCode = {89 DA [0-7] B? FF 44 30 [0-17] C2 44 30 [0-8] 20 ?? 08 D0 [0-8] 88 84} // This code is used for deobfuscation
-    condition:
-        uint16(0) == 0x5a4d and filesize < 800KB and // We only want PE files
-        all of them
-}
-"""
-
 log = logging.getLogger(__name__)  # Setup Logging
 
 
@@ -39,10 +22,12 @@ class KartonUnpackerModule:
     def __init__(self, data, config):
         self.config = config
         self.data = data
-        self.enabled = self.yara_check()
+        if not self.check_valid():
+            raise ValueError(
+                "The sample doesn't match the yara rule, it may not be an IceLoader packed sample"
+            )
         if self.config["rootfs"] is None:
             log.warning("rootfs is disabled, iceloader unpacker disabled")
-            self.enabled = False
         if self.config["debug"] is True:
             logging.basicConfig(level=logging.DEBUG)
             self.verbose = 4
@@ -50,11 +35,13 @@ class KartonUnpackerModule:
             logging.basicConfig(level=logging.INFO)
             self.verbose = 0
 
-    def yara_check(self) -> bool:
+    def check_valid(self) -> bool:
         """
         Checking if the sample matches the yara rule. If it does, get the code used for encryption
         """
-        yarac = yara.compile(source=yara_rule_iceloader)
+        yarac = yara.compile(
+            filepath=str(Path(__file__).parent / "yara" / "iceloaderpacker.yar")
+        )
         matches = yarac.match(data=self.data)
         if matches:
             start = int(matches[0].strings[0].instances[0].offset)
@@ -132,21 +119,6 @@ class KartonUnpackerModule:
 
         log.debug(f"Size of the decrypted payload section : {len(payload)}")
         return payload[::-1]
-
-    def gettingObfuscationCode(file, yaraRule):
-        """
-        Retrieving the code used for obfuscation using a Yara rule
-        """
-        rules = yara.compile(filepath=yaraRule)
-        f = open(file, "rb")
-        matches = rules.match(data=f.read())
-        f.close()
-        if matches:
-            obfuscationCode = matches[0].strings[0].instances[0].matched_data
-        else:
-            obfuscationCode = 0
-        log.debug(f"Obfuscation code : {obfuscationCode}")
-        return obfuscationCode
 
     def runObfuscationCode(self, obfuscatedPayload):
         """

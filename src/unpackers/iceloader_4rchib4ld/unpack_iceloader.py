@@ -1,32 +1,18 @@
-from typing import BinaryIO, ClassVar
+from typing import BinaryIO
 
-from maco.extractor import Extractor
+from karton_unpacker_types import UnpackerExtractor, UnpackerType
 from maco.model import ExtractorModel
 
 from .unpack import KartonUnpackerModule
 
 
-class IceLoaderExtractor(Extractor):
-    """
-    Extractor for IceLoader malware family.
-
-    This extractor unpacks IceLoader samples and extracts the unpacked
-    payload from the generated JSON file.
-
-    Attributes
-    ----------
-        author: str
-            The author of the extractor.
-        family : str
-            The malware family name.
-        last_modified : str
-            The last modification date in YYYY-MM-DD format.
-
-    """
+class IceLoaderExtractor(UnpackerExtractor):
+    """Extractor for IceLoader malware family"""
 
     author = "4rchib4ld"
-    family: ClassVar[str] = "IceLoader"
-    last_modified: ClassVar[str] = "2021-05-14"
+    family = "IceLoader"
+    last_modified = "2021-05-14"
+    unpacking_type = UnpackerType.INSTRUMENTED
 
     def run(
         self,
@@ -38,8 +24,7 @@ class IceLoaderExtractor(Extractor):
             stream.read(),
             {"rootfs": "/opt/qiling-rootfs/x8664_windows", "debug": False},
         )
-        if not module.enabled:
-            return None
+
         unpacked = module.main()
         if not unpacked:
             return None

@@ -2,7 +2,6 @@
 
 import os
 import sys
-import yara  # ty:ignore[unresolved-import]
 import json
 import time
 import signal
@@ -31,25 +30,6 @@ def timeout(time):
         signal.signal(signal.SIGALRM, signal.SIG_IGN)
 
 
-# YARA Signature to Detect UPX Packed Executables
-yara_rule = """
-rule upx{
-    strings:
-        $mz      = "MZ"
-        $elf0    = {7f}
-        $elf1    = "ELF"
-        $upx1    = {55505830000000}
-        $upx2    = {55505831000000}
-        $upx_sig = "UPX!"
-    condition:
-        ((($elf0 at 0) and ($elf1 at 1)) or ($mz at 0)) and
-        (($upx1 in (0..1024)) or
-        ($upx2 in (0..1024)) or
-        ($upx_sig in (0..1024)))
-}
-"""
-
-
 class KartonUnpackerModule:
     """
     Unpacks UPX Executables for the Karton Unpacker Service
@@ -57,13 +37,7 @@ class KartonUnpackerModule:
 
     def __init__(self, data, config) -> None:
         self.data = data
-        self.enabled = self.yara_check()
         self.config = config
-
-    def yara_check(self) -> bool:
-        self.yarac = yara.compile(source=yara_rule)
-        self.matches = self.yarac.match(data=self.data)
-        return len(self.matches) > 0
 
     def main(self) -> bytes | None:
         upx = os.path.join(os.path.dirname(os.path.realpath(__file__)), "upx")

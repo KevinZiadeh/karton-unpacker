@@ -5,6 +5,7 @@ description = "Unpack IceLoader"
 readme = "README.md"
 requires-python = "==3.12.*"
 dependencies = [
+    "karton-unpacker-types",
     "maco>=1.2.21",
     "pefile>=2024.8.26",
     "qiling>=1.4.6",
@@ -27,6 +28,9 @@ fix = true
 [tool.setuptools]
 py-modules = ["unpack", "unpack_iceloader"]
 
+[tool.uv.sources]
+karton-unpacker-types = { path = "../../karton_unpacker_types" }
+
 [tool.ruff.lint]
 mccabe.max-complexity = 20
 pylint.max-branches = 20
@@ -39,6 +43,8 @@ ignore = [
     "D200",   
     "D212",
     "D205",
+    "D400",
+    "D415",
     "FBT001",
     "FBT002",
     "G004",

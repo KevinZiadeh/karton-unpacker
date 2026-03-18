@@ -1,22 +1,21 @@
+import ast
 import hashlib
 import pathlib
-from typing import TYPE_CHECKING, ClassVar, cast
+from typing import ClassVar, cast
 
 from configextractor.frameworks import MACO
-from configextractor.frameworks.base import Framework
+from configextractor.frameworks.base import Extractor, Framework
 from configextractor.main import ConfigExtractor
 from karton.core import Karton, RemoteResource, Resource, Task
 from pydantic import TypeAdapter
 
-from src.__version__ import __version__
-from src.custom_types import (
+from .__version__ import __version__
+from .karton_unpacker_types.karton_unpacker_types import (
     MACOUnpackerResult,
     UnpackedSampleEntry,
     UnpackerError,
+    UnpackerType,
 )
-
-if TYPE_CHECKING:
-    from configextractor.frameworks.base import Extractor
 
 
 class Unpacker(Karton):
@@ -29,6 +28,57 @@ class Unpacker(Karton):
 
     version = __version__
     cx: ConfigExtractor
+
+    @staticmethod
+    def _get_unpacker_class_fields(  # noqa: C901, PLR0912
+        extractor: Extractor,
+    ) -> dict | None:
+        """Parse the module at extractor.module_path with AST to extract UnpackerExtractor subclass fields."""
+        try:
+            source = pathlib.Path(extractor.module_path).read_text()
+            tree = ast.parse(source)
+        except (OSError, SyntaxError):
+            return None
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            if not any(
+                (isinstance(b, ast.Name) and b.id == "UnpackerExtractor")
+                for b in node.bases
+            ):
+                continue
+            fields = {}
+            for item in node.body:
+                field_name = None
+                value = None
+                if not isinstance(item, ast.AnnAssign) and not isinstance(
+                    item,
+                    ast.Assign,
+                ):
+                    continue
+                if item.value is None:
+                    continue
+                if isinstance(item, ast.AnnAssign):
+                    if isinstance(item.target, ast.Name):
+                        field_name = item.target.id
+                elif isinstance(item, ast.Assign):
+                    for target in item.targets:
+                        if isinstance(target, ast.Name):
+                            field_name = target.id
+                            break
+                value = item.value
+                if isinstance(value, ast.Constant):
+                    value = value.value
+                elif isinstance(value, ast.Attribute):
+                    value = value.attr
+                elif isinstance(value, ast.Name):
+                    value = value.id
+                if field_name is None or value is None:
+                    continue
+                fields[field_name] = value
+            return fields
+        return None
 
     def __init__(self, *args, **kwargs) -> None:
         """
@@ -46,7 +96,19 @@ class Unpacker(Karton):
 
         """
         super().__init__(*args, **kwargs)
+        self.RISK_APPETITE = self.config.getint("unpacker", "risk_appetite", fallback=1)
+        self.KEEP_UNPACKING = self.config.getboolean(
+            "unpacker",
+            "keep_unpacking",
+            fallback=True,
+        )
+        self.PARSERS_TIMEOUT = self.config.getint(
+            "unpacker",
+            "parsers_timeout",
+            fallback=180,
+        )
 
+        # Scan directory for unpackers using the MACO YARA rule
         self.cx = ConfigExtractor(
             [
                 str(
@@ -60,13 +122,89 @@ class Unpacker(Karton):
             ],  # ty:ignore[invalid-argument-type]
         )
 
-        footer = "Loaded extractors:\n"
+        # Disable unpackers based on `enabled` field and risk appetite
+        parsers_to_remove = []
+        for parser_id in self.cx.parsers:
+            extractor: Extractor = self.cx.parsers[parser_id]
+            fields = Unpacker._get_unpacker_class_fields(extractor)
+            # Check if the extractor is a UnpackerExtractor with the required attributes
+            if fields:
+                enabled = fields.get("enabled", True)
+                unpacking_type_name = fields.get("unpacking_type")  # e.g. "DYNAMIC"
+                unpacking_type = (
+                    UnpackerType[unpacking_type_name] if unpacking_type_name else None
+                )
+                if not enabled:
+                    self.log.warning(
+                        f"Disabling extractor '{extractor.id}' by {extractor.author}: "
+                        "explicitly disabled (enabled=False).",
+                    )
+                    parsers_to_remove.append(parser_id)
+                    continue
+
+                if unpacking_type and unpacking_type.value > self.RISK_APPETITE:
+                    self.log.warning(
+                        f"Disabling extractor '{extractor.id}' by {extractor.author}: "
+                        f"risk appetite ({self.RISK_APPETITE}) is below the required level "
+                        f"for {unpacking_type.name} unpacking "
+                        f"(requires {unpacking_type.value}).",
+                    )
+                    parsers_to_remove.append(parser_id)
+                    continue
+
+        for parser_id in parsers_to_remove:
+            del self.cx.parsers[parser_id]
+
+        self.log.info(self)
+
+    def __repr__(self) -> str:
+        """Return a string representation of the Unpacker object."""
+        config = f"""\n
+Unpacker configuration:
+- Risk appetite: {self.RISK_APPETITE}
+- Keep unpacking: {self.KEEP_UNPACKING}
+- Parsers timeout: {self.PARSERS_TIMEOUT}
+        """
+
+        config += "\nLoaded unpackers:\n"
+        grouped: dict[UnpackerType, list[tuple[str, str]]] = {
+            t: [] for t in sorted(UnpackerType, key=lambda t: t.value, reverse=True)
+        }
+        ungrouped: list[tuple[str, str]] = []
         for parser_id in self.cx.parsers:
             extractor: Extractor = self.cx.parsers[parser_id]
             extractor_name: str = Framework.get_name(extractor)
             extractor_author: str = extractor.author
-            footer += f"\t- {extractor_name} by {extractor_author}\n"
-        self.log.info(footer)
+
+            fields = Unpacker._get_unpacker_class_fields(extractor)
+            # Check if the extractor is a UnpackerExtractor with the required attributes
+            if fields is not None:
+                unpacking_type_name = fields.get("unpacking_type")
+                unpacking_type = (
+                    UnpackerType[unpacking_type_name] if unpacking_type_name else None
+                )
+                if unpacking_type:
+                    grouped[unpacking_type].append(
+                        (extractor_name, extractor_author),
+                    )
+                else:
+                    ungrouped.append((extractor_name, extractor_author))
+            else:
+                ungrouped.append((extractor_name, extractor_author))
+
+        for unpacker_type, extractors in grouped.items():
+            if not extractors:
+                continue
+            config += f"\t[{unpacker_type.name}]\n"
+            for name, author in sorted(extractors):
+                config += f"\t  - {name} by {author}\n"
+
+        if ungrouped:
+            config += "\t[OTHER]\n"
+            for name, author in sorted(ungrouped):
+                config += f"\t  - {name} by {author}\n"
+
+        return config
 
     def unpack(self, file_path: str, cx: ConfigExtractor) -> UnpackedSampleEntry | None:
         """
@@ -83,7 +221,7 @@ class Unpacker(Karton):
             dict | None: None if extraction failed, else first configuration found.
 
         """
-        result: dict | None = cx.run_parsers(file_path, timeout=180)
+        result: dict | None = cx.run_parsers(file_path, timeout=self.PARSERS_TIMEOUT)
         if not result:
             return None
 
@@ -143,6 +281,11 @@ class Unpacker(Karton):
                         ).lower(),
                     }
                     found = True
+                    if not self.KEEP_UNPACKING:
+                        self.log.info(
+                            f"Stopping unpacking at first result for {sha256}",
+                        )
+                        break
 
         if not found and exceptions:
             raise ExceptionGroup("Multiple unpacker errors occurred", exceptions)

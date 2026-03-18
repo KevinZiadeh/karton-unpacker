@@ -1,29 +1,18 @@
+from karton_unpacker_types import UnpackerExtractor, UnpackerType
 from typing import BinaryIO, ClassVar
 
-from maco.extractor import Extractor
 from maco.model import ExtractorModel
 
 from .unpack import KartonUnpackerModule
 
 
-class UpxExtractor(Extractor):
-    """
-    Extractor for UPX malware family.
-
-    Attributes
-    ----------
-        author: str
-            The author of the extractor.
-        family : str
-            The malware family name.
-        last_modified : str
-            The last modification date in YYYY-MM-DD format.
-
-    """
+class UpxExtractor(UnpackerExtractor):
+    """Extractor for UPX malware family"""
 
     author = "c3rb3ru5"
-    family: ClassVar[str] = "Upx"
-    last_modified: ClassVar[str] = "2021-07-01"
+    family = "Upx"
+    last_modified = "2021-07-01"
+    unpacking_type = UnpackerType.STATIC
 
     def run(
         self,
@@ -38,8 +27,7 @@ class UpxExtractor(Extractor):
                 "debug": False,
             },
         )
-        if not module.enabled:
-            return None
+
         unpacked = module.main()
         if not unpacked:
             return None

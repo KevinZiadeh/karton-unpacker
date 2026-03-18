@@ -1,29 +1,19 @@
 from typing import BinaryIO, ClassVar
 
-from maco.extractor import Extractor
 from maco.model import ExtractorModel
 
 from .unpack import KartonUnpackerModule
+from karton_unpacker_types import UnpackerExtractor, UnpackerType
 
 
-class GenericQilingExtractor(Extractor):
-    """
-    Generic Unpakcer using the Qiling framework.
-
-    Attributes
-    ----------
-        author: str
-            The author of the extractor.
-        family : str
-            The malware family name.
-        last_modified : str
-            The last modification date in YYYY-MM-DD format.
-
-    """
+class GenericQilingExtractor(UnpackerExtractor):
+    """Generic Unpakcer using the Qiling framework"""
 
     author = "c3rb3ru5"
-    family: ClassVar[str] = "Generic Qiling"
-    last_modified: ClassVar[str] = "2021-05-14"
+    family = "Generic Qiling"
+    last_modified = "2021-05-14"
+    unpacking_type = UnpackerType.DYNAMIC
+    enabled: bool = True
 
     def run(
         self,
@@ -40,8 +30,7 @@ class GenericQilingExtractor(Extractor):
                 "debug": False,
             },
         )
-        if not module.enabled:
-            return None
+
         memory_dumps = module.main()
         if not memory_dumps:
             return None

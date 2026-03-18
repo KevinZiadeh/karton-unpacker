@@ -34,6 +34,19 @@ karton-unpacker:
     - ./karton.docker.ini:/etc/karton/karton.ini
 ```
 
+The unpacker service supports the following configuration options:
+
+```ini
+[unpacker]
+risk_appetite = 10
+keep_unpacking = true
+parsers_timeout = 180
+```
+
+- `risk_appetite`: used to select which [type](src/karton_unpacker_types/karton_unpacker_types.py#L45) of *Unpackers** we support
+- `keep_unpacking`: whether to keep trying other unpackers if one successfully unpacks the sample
+- `parsers_timeout`: timeout for each unpacker in seconds
+
 ### Qiling Setup
 
 [Qiling](https://github.com/qilingframework/qiling) requires Windows DLLs and registry hives. On a 64-bit Windows machine:
@@ -102,6 +115,8 @@ Examples bundled or referenced:
 Each unpacker is its own **MACO** extractor project placed in `src/unpackers/<name>`. 
 
 **ConfigExtractor** [uses](https://github.com/CybercentreCanada/configextractor-py/blob/314fa651f9a7c81172d895f12b5c22aa448afaef/configextractor/frameworks/maco.py#L10) a **MACO YARA rule** to find extractors defined in the codebase. Therefore, each unpacker `.py` file must **import maco** and declare a class that **extends Extractor**.
+
+It is recommended to inherit from the [UnpackerExtractor](src/karton_unpacker_types/karton_unpacker_types.py#L59) which provides some helper methods and a template for the `run` method.
 
 **Key requirements:**
 - A class that satisfies the [YARA rule](https://github.com/CybercentreCanada/Maco/blob/598f5d8a36f61c85a3a685d658dd951c8f64fa64/maco/utils.py#L122). In addition, `author` field is required by **MACO** (see https://github.com/CybercentreCanada/Maco/blob/2586395ee1f9c0a278bde5aa785da57f36b926e1/maco/utils.py#L136).

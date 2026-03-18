@@ -6,61 +6,9 @@ import subprocess
 import tempfile
 
 import lief
-import yara  # ty:ignore[unresolved-import]
 from lief import PE
 
 log = logging.getLogger(__name__)
-
-yara_rule = """
-rule upx_packed_binary 
-{
-    meta:
-        author = "_raw_data_"
-        tlp = "WHITE"
-
-        version  = "1.0"
-        created = "2021-07-01"
-        modified = "2021-07-01"
-
-        description = "Detects UPX packed file"
-        
-    strings:
-        
-        $upx0 = { 55 50 58 30 00 00 00 }
-        $upx1 = { 55 50 58 31 00 00 00 }
-        $upx2 = { 55 50 58 21 }
-
-    condition:
-        (
-            (uint16(0) == 0x5A4D and uint32(uint32(0x3C)) == 0x00004550)
-                and
-            (all of ($upx*))
-            
-        )
-}
-"""
-
-rule = yara.compile(source=yara_rule)
-
-
-def check_upx(sample_path: str) -> bool:
-    """
-    Executes YARA with the UPX rule on the provided sample
-
-    Args:
-        sample_path (str): path to the file
-
-    Returns:
-        bool: True if UPX was detected, False otherwise
-
-    """
-    with open(sample_path, "rb") as f:
-        matches: list = rule.match(data=f.read())
-
-    if matches:
-        return True
-
-    return False
 
 
 def _extract_file_properties(sample_path: str) -> dict | None:

@@ -5,9 +5,9 @@ description = "Unpack UPX payloads using RetDec"
 readme = "README.md"
 requires-python = "==3.11.*"
 dependencies = [
+    "karton-unpacker-types",
     "lief>=0.17.5",
     "maco>=1.2.21",
-    "yara-python>=4.5.4",
 ]
 
 [tool.hatch.metadata]
@@ -26,6 +26,9 @@ fix = true
 [tool.setuptools]
 py-modules = ["unpack", "unpack_upx"]
 
+[tool.uv.sources]
+karton-unpacker-types = { path = "../../karton_unpacker_types" }
+
 [tool.ruff.lint]
 exclude = ["unpack.py"]
 mccabe.max-complexity = 20
@@ -39,6 +42,8 @@ ignore = [
     "D200",   
     "D212",
     "D205",
+    "D400",
+    "D415",
     "FBT001",
     "FBT002",
     "G004",
@@ -47,5 +52,4 @@ ignore = [
     "SIM108",
     "S110",
     "S112",
-    "D400",
 ]

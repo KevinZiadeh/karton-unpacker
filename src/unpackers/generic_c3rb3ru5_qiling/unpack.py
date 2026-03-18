@@ -8,7 +8,6 @@ from contextlib import contextmanager
 
 import capstone
 import pefile
-import yara  # ty:ignore[unresolved-import]
 from qiling import Qiling
 from qiling.const import QL_ARCH, QL_OS
 from qiling.os.const import DWORD, HANDLE, POINTER, SIZE_T
@@ -351,30 +350,6 @@ def hook_EnumWindows(ql, address, params):
     return 1
 
 
-yara_rule_upx = """
-rule upx{
-    strings:
-        $mz      = "MZ"
-        $upx1    = {55505830000000}
-        $upx2    = {55505831000000}
-        $upx_sig = "UPX!"
-    condition:
-        $mz at 0 and
-        $upx1 in (0..1024) and
-        $upx2 in (0..1024) and
-        $upx_sig in (0..1024)
-}
-"""
-
-yara_rule_is_pe = """
-rule pe{
-    condition:
-    uint16(0) == 0x5a4d and
-    uint32(uint32(0x3c)) == 0x00004550
-}
-"""
-
-
 class KartonUnpackerModule:
     """
     Unpacks Executables that Create Executable Memory using the Qiling Framework
@@ -383,25 +358,14 @@ class KartonUnpackerModule:
     def __init__(self, data, config) -> None:
         self.data = data
         self.config = config
-        self.enabled = self.yara_check()
         if self.config["rootfs"] is None:
             log.warning("rootfs is disabled, qiling_win unpacker disabled")
-            self.enabled = False
         if self.config["debug"] is True:
             logging.basicConfig(level=logging.DEBUG)
             self.verbose = 4
         else:
             logging.basicConfig(level=logging.INFO)
             self.verbose = 0
-
-    def yara_check(self) -> bool:
-        yarac = yara.compile(source=yara_rule_upx)
-        matches = yarac.match(data=self.data)
-        if matches:
-            return False
-        yarac = yara.compile(source=yara_rule_is_pe)
-        matches = yarac.match(data=self.data)
-        return len(matches) > 0
 
     def write_sample_tempfile(self, rootfs):
         internal_temp_dir = os.path.join(rootfs, "temp")
