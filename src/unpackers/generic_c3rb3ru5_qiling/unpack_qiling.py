@@ -1,9 +1,8 @@
-from typing import BinaryIO, ClassVar
+from typing import BinaryIO
 
-from maco.model import ExtractorModel
-
+from karton_unpacker_types import ExtractorModel, UnpackerExtractor, UnpackerType
+# import maco => Needed by ConfigExtractor to detect this file
 from .unpack import KartonUnpackerModule
-from karton_unpacker_types import UnpackerExtractor, UnpackerType
 
 
 class GenericQilingExtractor(UnpackerExtractor):

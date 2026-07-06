@@ -246,7 +246,6 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "karton-unpacker-types" },
-    { name = "maco" },
 ]
 
 [package.dev-dependencies]
@@ -256,10 +255,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "karton-unpacker-types", directory = "../../karton_unpacker_types" },
-    { name = "maco", specifier = ">=1.2.21" },
-]
+requires-dist = [{ name = "karton-unpacker-types", directory = "../../karton_unpacker_types" }]
 
 [package.metadata.requires-dev]
 dev = [

@@ -180,7 +180,6 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "karton-unpacker-types" },
-    { name = "maco" },
     { name = "pefile" },
     { name = "qiling" },
     { name = "yara-python" },
@@ -195,7 +194,6 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "karton-unpacker-types", directory = "../../karton_unpacker_types" },
-    { name = "maco", specifier = ">=1.2.21" },
     { name = "pefile", specifier = ">=2024.8.26" },
     { name = "qiling", specifier = ">=1.4.6" },
     { name = "yara-python", specifier = ">=4.5.4" },

@@ -1,9 +1,8 @@
-from typing import BinaryIO, ClassVar
+from typing import BinaryIO
 
-from maco.model import ExtractorModel
-
+from karton_unpacker_types import ExtractorModel, UnpackerExtractor, UnpackerType
+# import maco => Needed by ConfigExtractor to detect this file
 from .unpack import main
-from karton_unpacker_types import UnpackerExtractor, UnpackerType
 
 
 class UpxExtractor(UnpackerExtractor):
@@ -20,7 +19,6 @@ class UpxExtractor(UnpackerExtractor):
         matches: list | None = None,  # noqa: ARG002
     ) -> ExtractorModel | None:
         """Unpack UPX sample and extract the unpacked payload."""
-
         unpacked = main(stream.name)
         if not unpacked:
             return None

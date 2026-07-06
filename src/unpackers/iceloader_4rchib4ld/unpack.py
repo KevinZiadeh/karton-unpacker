@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-from pathlib import Path
 import logging
-import os
+from pathlib import Path
 
 import pefile
 from qiling import Qiling
@@ -24,7 +23,7 @@ class KartonUnpackerModule:
         self.data = data
         if not self.check_valid():
             raise ValueError(
-                "The sample doesn't match the yara rule, it may not be an IceLoader packed sample"
+                "The sample doesn't match the yara rule, it may not be an IceLoader packed sample",
             )
         if self.config["rootfs"] is None:
             log.warning("rootfs is disabled, iceloader unpacker disabled")
@@ -40,7 +39,7 @@ class KartonUnpackerModule:
         Checking if the sample matches the yara rule. If it does, get the code used for encryption
         """
         yarac = yara.compile(
-            filepath=str(Path(__file__).parent / "yara" / "iceloaderpacker.yar")
+            filepath=str(Path(__file__).parent / "yara" / "iceloaderpacker.yar"),
         )
         matches = yarac.match(data=self.data)
         if matches:

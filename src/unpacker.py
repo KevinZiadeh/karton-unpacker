@@ -19,7 +19,26 @@ from .karton_unpacker_types.karton_unpacker_types import (
 
 
 class Unpacker(Karton):
-    """Unpack malware samples."""
+    """
+    Unpack malware samples.
+
+    **SOME UNPACKERS MIGHT EXECUTE THE PROVIDED SAMPLE. NO HARDENING HAS BEEN IMPLEMENTED. USE CAUTION AND ENSURE PROPER SANDBOXING.**
+
+    **Note:** This service uses [ConfigExtractor](https://github.com/CybercentreCanada/configextractor-py) to orchestrate and run unpackers even though that framework is primarily designed for configuration extraction. Each unpacker is a standalone [MACO](https://github.com/CybercentreCanada/Maco) Extractor project and lives under `src/unpackers`.
+
+    The unpacker service supports the following configuration options:
+
+    ```ini
+    [unpacker]
+    risk_appetite = 10
+    keep_unpacking = true
+    parsers_timeout = 180
+    ```
+
+    - `risk_appetite`: used to select which [type](src/karton_unpacker_types/karton_unpacker_types.py#L45) of *Unpackers** we support
+    - `keep_unpacking`: whether to keep trying other unpackers if one successfully unpacks the sample
+    - `parsers_timeout`: timeout for each unpacker in seconds
+    """
 
     identity = "karton.unpacker"
     filters: ClassVar = [
@@ -43,10 +62,7 @@ class Unpacker(Karton):
         for node in ast.walk(tree):
             if not isinstance(node, ast.ClassDef):
                 continue
-            if not any(
-                (isinstance(b, ast.Name) and b.id == "UnpackerExtractor")
-                for b in node.bases
-            ):
+            if not any((isinstance(b, ast.Name) and b.id == "UnpackerExtractor") for b in node.bases):
                 continue
             fields = {}
             for item in node.body:
@@ -131,9 +147,7 @@ class Unpacker(Karton):
             if fields:
                 enabled = fields.get("enabled", True)
                 unpacking_type_name = fields.get("unpacking_type")  # e.g. "DYNAMIC"
-                unpacking_type = (
-                    UnpackerType[unpacking_type_name] if unpacking_type_name else None
-                )
+                unpacking_type = UnpackerType[unpacking_type_name] if unpacking_type_name else None
                 if not enabled:
                     self.log.warning(
                         f"Disabling extractor '{extractor.id}' by {extractor.author}: "
@@ -180,9 +194,7 @@ Unpacker configuration:
             # Check if the extractor is a UnpackerExtractor with the required attributes
             if fields is not None:
                 unpacking_type_name = fields.get("unpacking_type")
-                unpacking_type = (
-                    UnpackerType[unpacking_type_name] if unpacking_type_name else None
-                )
+                unpacking_type = UnpackerType[unpacking_type_name] if unpacking_type_name else None
                 if unpacking_type:
                     grouped[unpacking_type].append(
                         (extractor_name, extractor_author),
@@ -239,7 +251,6 @@ Unpacker configuration:
         exceptions: list[UnpackerError] = []
 
         for maco_result in maco_results:
-
             if exc := maco_result.get("exception"):
                 exceptions.append(UnpackerError(exc))
                 continue
@@ -254,7 +265,7 @@ Unpacker configuration:
                     if not data:
                         exceptions.append(
                             UnpackerError(
-                                f"No unpacked data found for unpacker by {maco_result["author"]}",
+                                f"No unpacked data found for unpacker by {maco_result['author']}",
                             ),
                         )
                         continue
@@ -265,20 +276,14 @@ Unpacker configuration:
                         continue
 
                     name: str = (
-                        getattr(binary, "other", {}).get("name", sha256)
-                        if getattr(binary, "other", None)
-                        else sha256
+                        getattr(binary, "other", {}).get("name", sha256) if getattr(binary, "other", None) else sha256
                     )
 
                     unpacked_samples[sha256] = {
                         "name": name,
                         "data": data,
                         "author": maco_result["author"].lower(),
-                        "family": (
-                            config.family[0]
-                            if isinstance(config.family, list)
-                            else config.family
-                        ).lower(),
+                        "family": (config.family[0] if isinstance(config.family, list) else config.family).lower(),
                     }
                     found = True
                     if not self.KEEP_UNPACKING:
@@ -315,7 +320,7 @@ Unpacker configuration:
                 if results := self.unpack(f.name, self.cx):
                     for res in results.values():
                         self.log.info(
-                            f"Successfully unpacked {sample_resource.name} as part of {res["family"]}",
+                            f"Successfully unpacked {sample_resource.name} as part of {res['family']}",
                         )
                         resource = Resource(
                             name=res["name"],
@@ -338,8 +343,8 @@ Unpacker configuration:
                                 payload={
                                     "sample": sample_resource,
                                     "tags": [
-                                        f"author:{res["author"]}",
-                                        f"unpacker:{res["author"]}.{res["family"]}",
+                                        f"author:{res['author']}",
+                                        f"unpacker:{res['author']}.{res['family']}",
                                     ],
                                 },
                             ),

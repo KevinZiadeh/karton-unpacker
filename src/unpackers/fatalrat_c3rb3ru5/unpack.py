@@ -1,16 +1,17 @@
 #!/usr/bin/env python
-from pathlib import Path
 import io
 import logging
 import re
 import struct
 import zipfile
+from pathlib import Path
 
 import pefile
-import yara  # ty:ignore[unresolved-import]
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_32, Uc
 from unicorn.x86_const import UC_X86_REG_ESP
+
+import yara  # ty:ignore[unresolved-import]
 
 log = logging.getLogger(__name__)
 
@@ -25,12 +26,12 @@ class KartonUnpackerModule:
         self.regSS = re.compile(rb"\xc6\x45.*")
         if not self.check_valid():
             raise ValueError(
-                "The sample doesn't match the yara rule, it may not be an FatalRat packed sample"
+                "The sample doesn't match the yara rule, it may not be an FatalRat packed sample",
             )
 
     def check_valid(self):
         yarac = yara.compile(
-            filepath=str(Path(__file__).parent / "yara" / "fatalrat_loader_0.yar")
+            filepath=str(Path(__file__).parent / "yara" / "fatalrat_loader_0.yar"),
         )
         self.matches = yarac.match(data=self.data)
         return len(self.matches) > 0

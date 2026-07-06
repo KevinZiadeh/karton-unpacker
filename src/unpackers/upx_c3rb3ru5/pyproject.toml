@@ -6,7 +6,6 @@ readme = "README.md"
 requires-python = "==3.11.*"
 dependencies = [
     "karton-unpacker-types",
-    "maco>=1.2.21",
 ]
 
 [tool.hatch.metadata]
@@ -39,6 +38,7 @@ ignore = [
     "BLE001",
     "D100",
     "D200",   
+    "D203",   
     "D212",
     "D205",
     "D400",

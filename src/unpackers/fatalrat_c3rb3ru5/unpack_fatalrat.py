@@ -1,8 +1,7 @@
-from karton_unpacker_types import UnpackerExtractor, UnpackerType
-from typing import BinaryIO, ClassVar, Literal
+from typing import BinaryIO
 
-from maco.model import ExtractorModel
-
+from karton_unpacker_types import ExtractorModel, UnpackerExtractor, UnpackerType
+# import maco => Needed by ConfigExtractor to detect this file
 from .unpack import KartonUnpackerModule
 
 

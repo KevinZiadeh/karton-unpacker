@@ -1,6 +1,7 @@
 [project]
 name = "karton-unpacker-types"
 version = "0.1.0"
+requires-python = "==3.12.*"
 dependencies = [
     "maco>=1.2",
     "pathlib>=1.0.1",

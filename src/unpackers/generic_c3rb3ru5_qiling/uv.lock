@@ -534,7 +534,6 @@ source = { virtual = "." }
 dependencies = [
     { name = "capstone" },
     { name = "karton-unpacker-types" },
-    { name = "maco" },
     { name = "pefile" },
     { name = "qiling" },
 ]
@@ -549,7 +548,6 @@ dev = [
 requires-dist = [
     { name = "capstone", specifier = ">=5.0.7" },
     { name = "karton-unpacker-types", directory = "../../karton_unpacker_types" },
-    { name = "maco", specifier = ">=1.2.21" },
     { name = "pefile", specifier = ">=2024.8.26" },
     { name = "qiling", specifier = ">=1.4.6" },
 ]

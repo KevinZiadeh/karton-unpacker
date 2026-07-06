@@ -78,16 +78,16 @@ class UnpackerExtractor(Extractor, ABC):
     """
 
     # Subclasses MUST override all four
-    author: ClassVar[str]
-    family: ClassVar[str]
-    last_modified: ClassVar[str]
+    author: ClassVar[str]  # ty:ignore[invalid-attribute-override]
+    family: ClassVar[str]  # ty:ignore[invalid-attribute-override]
+    last_modified: ClassVar[str]  # ty:ignore[invalid-attribute-override]
     unpacking_type: ClassVar[UnpackerType]
 
     # Subclasses CAN override
     enabled: ClassVar[bool] = True
 
     # Populated automatically by __init_subclass__
-    yara_rule: ClassVar[str | None] = None
+    yara_rule: ClassVar[str | None] = None  # ty:ignore[invalid-attribute-override]
 
     @staticmethod
     def _validate_extractor_result(result: ExtractorModel) -> None:
@@ -117,15 +117,13 @@ class UnpackerExtractor(Extractor, ABC):
 
         if not isinstance(result.binaries, list) or not result.binaries:
             raise UnpackerError(
-                "ExtractorModel.binaries must be a non-empty list; "
-                f"got {type(result.binaries).__name__!r}",
+                f"ExtractorModel.binaries must be a non-empty list; got {type(result.binaries).__name__!r}",
             )
 
         for i, binary in enumerate(result.binaries):
             if not isinstance(binary, ExtractorModel.Binary):
                 raise UnpackerError(
-                    f"binaries[{i}] must be ExtractorModel.Binary, "
-                    f"got {type(binary).__name__!r}",
+                    f"binaries[{i}] must be ExtractorModel.Binary, got {type(binary).__name__!r}",
                 )
             if not binary.data:
                 raise UnpackerError(
@@ -206,7 +204,7 @@ class UnpackerExtractor(Extractor, ABC):
         # Wrap run with validation if the subclass defines its own
         if "run" not in cls.__dict__:
             raise UnpackerError(f"Subclass {cls} MUST define the `run` method.")
-        cls.run = UnpackerExtractor._validated_run(cls.run)  # type: ignore[return-value]
+        cls.run = UnpackerExtractor._validated_run(cls.run)  # ty:ignore[invalid-assignment]
 
     @abstractmethod
     def run(
