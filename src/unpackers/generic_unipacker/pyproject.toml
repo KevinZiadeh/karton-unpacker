@@ -1,0 +1,57 @@
+[project]
+name = "generic_unipacker"
+version = "0.1.0"
+description = "Generic PE unpacker via Unipacker"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "karton-unpacker-types",
+    "setuptools<81",
+    "unipacker>=1.0.8",
+]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[dependency-groups]
+dev = [
+    "ruff>=0.11.8",
+    "ty>=0.0.17",
+]
+
+[tool.ruff]
+line-length = 120
+fix = true
+
+[tool.setuptools]
+py-modules = ["unpack_unipacker"]
+
+[tool.uv.sources]
+karton-unpacker-types = { path = "../../karton_unpacker_types" }
+
+[tool.ruff.lint]
+mccabe.max-complexity = 20
+pylint.max-branches = 20
+select = ["ALL"]
+ignore = [
+    "T201",
+    "S101",
+    "BLE001",
+    "D100",
+    "D200",
+    "D203",   
+    "D212",
+    "D205",
+    "D400",
+    "D415",
+    "FBT001",
+    "FBT002",
+    "G004",
+    "PLR2004",
+    "PTH123",
+    "SIM108",
+    "S110",
+    "S112",
+    "S603", # subprocess.check_output
+    "S607", # subprocess.check_output
+]

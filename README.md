@@ -106,6 +106,7 @@ For a given sample, **try all available unpackers**, deduplicate outputs, and:
 Examples bundled or referenced:
 - [fatalrat](https://github.com/c3rb3ru5d3d53c/karton-unpacker-modules/tree/master) (c3rb3ru5)
 - [iceloader](https://github.com/c3rb3ru5d3d53c/karton-unpacker-modules/tree/master) (4rchib4ld)
+- [generic_unipacker](https://github.com/unipacker/unipacker/tree/master/unipacker) for Windows (unipacker)
 - [generic_qiling](https://github.com/c3rb3ru5d3d53c/karton-unpacker-modules/tree/master) for Windows (c3rb3ru5)
 - [upx](https://github.com/c3rb3ru5d3d53c/karton-unpacker-modules/tree/master) (c3rb3ru5)
 - [upx unpacker via retdec](https://github.com/raw-data/karton-retdec-unpacker) (via https://github.com/raw-data/karton-retdec-unpacker)
